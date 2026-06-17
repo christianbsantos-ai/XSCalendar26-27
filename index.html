@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xavier 7-Day Cycle Calendar Tracker</title>
+
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #14b8a6;
+      --day0: #facc15;
+      --holiday: #ef4444;
+      --suspension: #111827;
+      --activity: #8b5cf6;
+      --classday: #2563eb;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      padding: 2rem 1rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      margin-bottom: 0.4rem;
+    }
+
+    header p {
+      opacity: 0.95;
+    }
+
+    main {
+      width: min(96%, 1500px);
+      margin: 1.5rem auto 4rem;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.8rem;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: var(--muted);
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: white;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+    }
+
+    .btn-dark {
+      background: #111827;
+      color: white;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .calendar-header h2 {
+      font-size: clamp(1.5rem, 3vw, 2.3rem);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border: 1px solid var(--border);
+      background: var(--border);
+      gap: 1px;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .weekday {
+      background: #e5e7eb;
+      padding: 0.65rem;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
+
+    .day-cell {
+      background: white;
+      min-height: 170px;
+      padding: 0.55rem;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .day-cell:hover {
+      background: #f8fafc;
+    }
+
+    .day-cell.empty {
+      background: #f3f4f6;
+      cursor: default;
+    }
+
+    .date-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .date-number {
+      font-weight: 900;
+      font-size: 0.95rem;
+    }
+
+    .cycle-badge {
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 0.2rem 0.45rem;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      white-space: nowrap;
+    }
+
+    .cycle-day0 {
+      background: var(--day0);
+      color: #422006;
+    }
+
+    .cycle-holiday {
+      background: var(--holiday);
+      color: white;
+    }
+
+    .cycle-suspension {
+      background: var(--suspension);
+      color: white;
+    }
+
+    .cycle-activity {
+      background: var(--activity);
+      color: white;
+    }
+
+    .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.73rem;
+    }
+
+    .event {
+      padding: 0.25rem 0.35rem;
+      border-radius: 7px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .event.holiday {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .event.suspension {
+      background: #111827;
+      color: white;
+    }
+
+    .event.day0 {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .event.activity {
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+
+    .remarks {
+      margin-top: auto;
+      font-size: 0.72rem;
+      color: var(--muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 0.3rem;
+      white-space: pre-wrap;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1100px;
+      border-collapse: collapse;
+      background: white;
+      font-size: 0.85rem;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border);
+      padding: 0.55rem;
+      vertical-align: top;
+    }
+
+    th {
+      background: #111827;
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    td[contenteditable="true"] {
+      background: #fff;
+      cursor: text;
+    }
+
+    td[contenteditable="true"]:focus {
+      outline: 3px solid rgba(20, 184, 166, 0.25);
+      background: #f0fdfa;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(96vw, 680px);
+      background: white;
+      border-radius: var(--radius);
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal h3 {
+      margin-bottom: 1rem;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .toast {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      background: #111827;
+      color: white;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+      transition: 0.25s ease;
+      z-index: 1100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      padding: 2rem 1rem;
+    }
+
+    @media (max-width: 1100px) {
+      .controls {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .day-cell {
+        min-height: 140px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .controls,
+      .modal-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .calendar-grid {
+        display: block;
+        background: transparent;
+        border: none;
+      }
+
+      .weekday {
+        display: none;
+      }
+
+      .day-cell {
+        margin-bottom: 0.6rem;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        min-height: auto;
+      }
+
+      .day-cell.empty {
+        display: none;
+      }
+    }
+
+    @media print {
+      header,
+      .controls-panel,
+      .button-row,
+      footer,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+
+      main {
+        width: 100%;
+        margin: 0;
+      }
+
+      .panel {
+        box-shadow: none;
+        border: none;
+      }
+
+      .day-cell {
+        min-height: 130px;
+      }
+
+      body {
+        background: white;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Xavier 7-Day Cycle Calendar Tracker</h1>
+    <p>Editable school calendar for Day 0, Day 1–7, holidays, suspensions, and remarks.</p>
+  </header>
+
+  <main>
+    <section class="panel controls-panel" aria-label="Calendar controls">
+      <div class="controls">
+        <div>
+          <label for="startDate">First Cycle Date</label>
+          <input type="date" id="startDate" value="2026-06-25" />
+        </div>
+
+        <div>
+          <label for="startDay">First Cycle Day</label>
+          <select id="startDay">
+            <option value="1" selected>Day 1</option>
+            <option value="2">Day 2</option>
+            <option value="3">Day 3</option>
+            <option value="4">Day 4</option>
+            <option value="5">Day 5</option>
+            <option value="6">Day 6</option>
+            <option value="7">Day 7</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="monthSelect">Month</label>
+          <input type="month" id="monthSelect" value="2026-06" />
+        </div>
+
+        <div>
+          <label for="weekends">Weekends</label>
+          <select id="weekends">
+            <option value="skip" selected>Do not count</option>
+            <option value="count">Count as cycle days</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="viewMode">View</label>
+          <select id="viewMode">
+            <option value="calendar" selected>Monthly Calendar</option>
+            <option value="table">Spreadsheet Tracker</option>
+          </select>
+        </div>
+
+        <div>
+          <button class="btn-primary" id="generateBtn">Generate</button>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button class="btn-secondary" id="prevMonth">← Previous Month</button>
+        <button class="btn-secondary" id="nextMonth">Next Month →</button>
+        <button class="btn-secondary" id="todayBtn">Go to Today</button>
+        <button class="btn-dark" id="exportBtn">Export Backup</button>
+        <button class="btn-dark" id="importBtn">Import Backup</button>
+        <button class="btn-secondary" id="printBtn">Print</button>
+        <button class="btn-danger" id="resetBtn">Reset Saved Data</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+      </div>
+
+      <div class="legend" aria-label="Legend">
+        <span><i class="dot" style="background:#dbeafe"></i> Day 1–7</span>
+        <span><i class="dot" style="background:#facc15"></i> Day 0</span>
+        <span><i class="dot" style="background:#ef4444"></i> Holiday</span>
+        <span><i class="dot" style="background:#111827"></i> Suspension / No Classes</span>
+        <span><i class="dot" style="background:#8b5cf6"></i> Activity</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="calendar-header">
+        <h2 id="calendarTitle">June 2026</h2>
+        <p id="calendarSummary">Click any date to edit.</p>
+      </div>
+
+      <div id="calendarView" class="calendar-grid" aria-label="Monthly calendar"></div>
+
+      <div id="tableView" class="table-wrap" hidden>
+        <table aria-label="Spreadsheet-style calendar tracker">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Day</th>
+              <th>G11A</th>
+              <th>G11B</th>
+              <th>G11C</th>
+              <th>G11D</th>
+              <th>G11E</th>
+              <th>G11F</th>
+              <th>G11G</th>
+              <th>G11H</th>
+              <th>G11I</th>
+              <th>G11J</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="trackerBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h3 id="modalTitle">Edit Date</h3>
+
+      <div class="modal-grid">
+        <div>
+          <label for="editDate">Date</label>
+          <input type="date" id="editDate" disabled />
+        </div>
+
+        <div>
+          <label for="editType">Type</label>
+          <select id="editType">
+            <option value="auto">Auto Cycle Day</option>
+            <option value="day0">Day 0</option>
+            <option value="holiday">Holiday</option>
+            <option value="suspension">Suspension / No Classes</option>
+            <option value="activity">Activity Day</option>
+            <option value="manual">Manual Day Override</option>
+          </select>
+        </div>
+
+        <div id="manualDayWrap" hidden>
+          <label for="manualDay">Manual Cycle Day</label>
+          <select id="manualDay">
+            <option value="1">Day 1</option>
+            <option value="2">Day 2</option>
+            <option value="3">Day 3</option>
+            <option value="4">Day 4</option>
+            <option value="5">Day 5</option>
+            <option value="6">Day 6</option>
+            <option value="7">Day 7</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="editTitle">Event Title</label>
+          <input type="text" id="editTitle" placeholder="e.g., Subject Orientation" />
+        </div>
+
+        <div class="full">
+          <label for="editEvents">Events / Notes</label>
+          <textarea id="editEvents" placeholder="One or more events for this date"></textarea>
+        </div>
+
+        <div class="full">
+          <label for="editRemarks">Remarks</label>
+          <textarea id="editRemarks" placeholder="Optional remarks"></textarea>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button class="btn-primary" id="saveEdit">Save</button>
+        <button class="btn-secondary" id="clearEdit">Clear Date</button>
+        <button class="btn-secondary" id="closeModal">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Saved.</div>
+
+  <footer>
+    <p>Built as a single-file HTML app. Data is saved in this browser only unless exported.</p>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "xavier-cycle-calendar-v1";
+
+    const defaultEvents = {
+      "2026-06-12": {
+        type: "holiday",
+        title: "Independence Day",
+        events: "Independence Day (Regular Holiday)",
+        remarks: ""
+      },
+      "2026-06-15": {
+        type: "activity",
+        title: "Opening of Classes",
+        events: "HS Opening of Classes\nKIXSTART\nStudents' Orientation Day",
+        remarks: ""
+      },
+      "2026-06-24": {
+        type: "holiday",
+        title: "Feast of St. John the Baptist",
+        events: "Feast of St. John the Baptist (Holiday)",
+        remarks: ""
+      },
+      "2026-06-25": {
+        type: "auto",
+        title: "Subject Orientation",
+        events: "Subject Orientation\nIndividual Colloquium",
+        remarks: ""
+      },
+      "2026-06-26": {
+        type: "auto",
+        title: "DWTL #1",
+        events: "DWTL #1 (G11A/G11B)\nIndividual Colloquium",
+        remarks: ""
+      },
+      "2026-06-29": {
+        type: "auto",
+        title: "Individual Colloquium",
+        events: "Individual Colloquium",
+        remarks: ""
+      },
+      "2026-06-30": {
+        type: "auto",
+        title: "Individual Colloquium",
+        events: "Individual Colloquium\nPresident's Day (Tentative)",
+        remarks: ""
+      },
+      "2026-07-01": {
+        type: "auto",
+        title: "Individual Colloquium",
+        events: "Individual Colloquium",
+        remarks: ""
+      },
+      "2026-07-02": {
+        type: "auto",
+        title: "ECA Fair Day 1",
+        events: "Individual Colloquium\nECA Fair Day 1",
+        remarks: ""
+      },
+      "2026-07-03": {
+        type: "auto",
+        title: "ECA Fair Day 2",
+        events: "Individual Colloquium\nECA Fair Day 2",
+        remarks: ""
+      },
+      "2026-08-07": {
+        type: "day0",
+        title: "Buwan ng Wika Institutional Paglulunsad",
+        events: "Buwan ng Wika Institutional Paglulunsad\nFDA 3:00–4:00",
+        remarks: ""
+      },
+      "2026-08-21": {
+        type: "holiday",
+        title: "Ninoy Aquino Day",
+        events: "Ninoy Aquino Day",
+        remarks: ""
+      },
+      "2026-08-31": {
+        type: "holiday",
+        title: "National Heroes' Day",
+        events: "National Heroes' Day",
+        remarks: ""
+      },
+      "2026-11-30": {
+        type: "holiday",
+        title: "Bonifacio Day",
+        events: "Bonifacio Day Holiday",
+        remarks: ""
+      },
+      "2026-12-25": {
+        type: "holiday",
+        title: "Christmas Day",
+        events: "Christmas Day (Regular Holiday)",
+        remarks: ""
+      },
+      "2027-01-01": {
+        type: "holiday",
+        title: "New Year's Day",
+        events: "New Year's Day (Regular Holiday)",
+        remarks: ""
+      },
+      "2027-02-05": {
+        type: "day0",
+        title: "Spring Festival Mass",
+        events: "Spring Festival Mass?",
+        remarks: ""
+      },
+      "2027-02-15": {
+        type: "day0",
+        title: "School Fair Holiday",
+        events: "School Fair Holiday (No Classes)",
+        remarks: ""
+      },
+      "2027-02-25": {
+        type: "day0",
+        title: "EDSA People Power",
+        events: "Anniversary of EDSA People Power",
+        remarks: ""
+      }
+    };
+
+    let state = loadState();
+
+    const calendarView = document.getElementById("calendarView");
+    const tableView = document.getElementById("tableView");
+    const trackerBody = document.getElementById("trackerBody");
+    const calendarTitle = document.getElementById("calendarTitle");
+    const calendarSummary = document.getElementById("calendarSummary");
+
+    const startDateInput = document.getElementById("startDate");
+    const startDayInput = document.getElementById("startDay");
+    const monthSelect = document.getElementById("monthSelect");
+    const weekendsInput = document.getElementById("weekends");
+    const viewMode = document.getElementById("viewMode");
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const editDate = document.getElementById("editDate");
+    const editType = document.getElementById("editType");
+    const editTitle = document.getElementById("editTitle");
+    const editEvents = document.getElementById("editEvents");
+    const editRemarks = document.getElementById("editRemarks");
+    const manualDayWrap = document.getElementById("manualDayWrap");
+    const manualDay = document.getElementById("manualDay");
+    const toast = document.getElementById("toast");
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
+
+      return {
+        startDate: "2026-06-25",
+        startDay: 1,
+        currentMonth: "2026-06",
+        weekends: "skip",
+        viewMode: "calendar",
+        events: { ...defaultEvents },
+        tableData: {}
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function syncInputs() {
+      startDateInput.value = state.startDate;
+      startDayInput.value = String(state.startDay);
+      monthSelect.value = state.currentMonth;
+      weekendsInput.value = state.weekends;
+      viewMode.value = state.viewMode;
+    }
+
+    function dateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDate(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function isWeekend(date) {
+      return date.getDay() === 0 || date.getDay() === 6;
+    }
+
+    function addDays(date, count) {
+      const next = new Date(date);
+      next.setDate(next.getDate() + count);
+      return next;
+    }
+
+    function shouldSkipCycle(key, date) {
+      const item = state.events[key];
+      if (state.weekends === "skip" && isWeekend(date)) return true;
+      if (!item) return false;
+      return ["day0", "holiday", "suspension", "activity"].includes(item.type);
+    }
+
+    function getCycleDayForDate(targetKey) {
+      const start = parseDate(state.startDate);
+      const target = parseDate(targetKey);
+      const manualItem = state.events[targetKey];
+
+      if (manualItem && manualItem.type === "manual") {
+        return Number(manualItem.manualDay || state.startDay);
+      }
+
+      if (target < start) return "";
+
+      let cycle = Number(state.startDay);
+      let current = new Date(start);
+
+      while (current <= target) {
+        const key = dateKey(current);
+        const item = state.events[key];
+
+        if (item && item.type === "manual") {
+          cycle = Number(item.manualDay || cycle);
+        }
+
+        if (key === targetKey) {
+          if (shouldSkipCycle(key, current)) {
+            if (item && item.type === "day0") return "0";
+            if (item && item.type === "holiday") return "Holiday";
+            if (item && item.type === "suspension") return "No Classes";
+            if (item && item.type === "activity") return "Activity";
+            return "";
+          }
+          return String(cycle);
+        }
+
+        if (!shouldSkipCycle(key, current)) {
+          cycle = cycle === 7 ? 1 : cycle + 1;
+        }
+
+        current = addDays(current, 1);
+      }
+
+      return "";
+    }
+
+    function getBadgeClass(type, cycleDay) {
+      if (type === "day0" || cycleDay === "0") return "cycle-day0";
+      if (type === "holiday" || cycleDay === "Holiday") return "cycle-holiday";
+      if (type === "suspension" || cycleDay === "No Classes") return "cycle-suspension";
+      if (type === "activity" || cycleDay === "Activity") return "cycle-activity";
+      return "";
+    }
+
+    function getEventClass(type) {
+      if (type === "holiday") return "holiday";
+      if (type === "suspension") return "suspension";
+      if (type === "day0") return "day0";
+      if (type === "activity") return "activity";
+      return "";
+    }
+
+    function render() {
+      syncInputs();
+
+      const [year, month] = state.currentMonth.split("-").map(Number);
+      const firstDay = new Date(year, month - 1, 1);
+      const lastDay = new Date(year, month, 0);
+      const monthName = firstDay.toLocaleString("en-US", {
+        month: "long",
+        year: "numeric"
+      });
+
+      calendarTitle.textContent = monthName;
+      calendarSummary.textContent = "Click any date to edit. Day 0, holidays, suspensions, and activities do not advance the cycle.";
+
+      if (state.viewMode === "calendar") {
+        calendarView.hidden = false;
+        tableView.hidden = true;
+        renderCalendar(firstDay, lastDay);
+      } else {
+        calendarView.hidden = true;
+        tableView.hidden = false;
+        renderTable(firstDay, lastDay);
+      }
+    }
+
+    function renderCalendar(firstDay, lastDay) {
+      calendarView.innerHTML = "";
+
+      const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+      weekdays.forEach(day => {
+        const div = document.createElement("div");
+        div.className = "weekday";
+        div.textContent = day;
+        calendarView.appendChild(div);
+      });
+
+      for (let i = 0; i < firstDay.getDay(); i++) {
+        const empty = document.createElement("div");
+        empty.className = "day-cell empty";
+        calendarView.appendChild(empty);
+      }
+
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const date = new Date(firstDay.getFullYear(), firstDay.getMonth(), day);
+        const key = dateKey(date);
+        const item = state.events[key] || {};
+        const cycleDay = getCycleDayForDate(key);
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "day-cell";
+        cell.setAttribute("aria-label", `Edit ${key}`);
+        cell.addEventListener("click", () => openModal(key));
+
+        const label = cycleDay ? cycleDay === "0" ? "Day 0" : isNaN(Number(cycleDay)) ? cycleDay : `Day ${cycleDay}` : "";
+
+        cell.innerHTML = `
+          <div class="date-line">
+            <span class="date-number">${day}</span>
+            ${label ? `<span class="cycle-badge ${getBadgeClass(item.type, cycleDay)}">${label}</span>` : ""}
+          </div>
+
+          <div class="event-list">
+            ${item.title ? `<div class="event ${getEventClass(item.type)}">${escapeHtml(item.title)}</div>` : ""}
+            ${item.events ? item.events
+              .split("\\n")
+              .filter(Boolean)
+              .slice(0, 5)
+              .map(e => `<div class="event ${getEventClass(item.type)}">${escapeHtml(e)}</div>`)
+              .join("") : ""}
+          </div>
+
+          ${item.remarks ? `<div class="remarks">${escapeHtml(item.remarks)}</div>` : ""}
+        `;
+
+        calendarView.appendChild(cell);
+      }
+    }
+
+    function renderTable(firstDay, lastDay) {
+      trackerBody.innerHTML = "";
+
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const date = new Date(firstDay.getFullYear(), firstDay.getMonth(), day);
+        const key = dateKey(date);
+        const item = state.events[key] || {};
+        const cycleDay = getCycleDayForDate(key);
+        const label = cycleDay ? cycleDay === "0" ? "Day 0" : isNaN(Number(cycleDay)) ? cycleDay : `Day ${cycleDay}` : "";
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><strong>${date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</strong></td>
+          <td><strong>${label}</strong></td>
+          ${Array.from({ length: 10 }).map((_, index) => {
+            const col = `G11${String.fromCharCode(65 + index)}`;
+            const value = state.tableData[key]?.[col] || "";
+            return `<td contenteditable="true" data-date="${key}" data-col="${col}">${escapeHtml(value)}</td>`;
+          }).join("")}
+          <td contenteditable="true" data-date="${key}" data-col="remarks">${escapeHtml(item.remarks || "")}</td>
+        `;
+
+        trackerBody.appendChild(row);
+      }
+
+      trackerBody.querySelectorAll("[contenteditable='true']").forEach(cell => {
+        cell.addEventListener("blur", () => {
+          const key = cell.dataset.date;
+          const col = cell.dataset.col;
+
+          if (col === "remarks") {
+            state.events[key] = state.events[key] || { type: "auto", title: "", events: "", remarks: "" };
+            state.events[key].remarks = cell.textContent.trim();
+          } else {
+            state.tableData[key] = state.tableData[key] || {};
+            state.tableData[key][col] = cell.textContent.trim();
+          }
+
+          saveState();
+          showToast("Saved.");
+        });
+      });
+    }
+
+    function openModal(key) {
+      const item = state.events[key] || {
+        type: "auto",
+        title: "",
+        events: "",
+        remarks: "",
+        manualDay: "1"
+      };
+
+      editDate.value = key;
+      editType.value = item.type || "auto";
+      editTitle.value = item.title || "";
+      editEvents.value = item.events || "";
+      editRemarks.value = item.remarks || "";
+      manualDay.value = item.manualDay || "1";
+      manualDayWrap.hidden = editType.value !== "manual";
+
+      modalBackdrop.classList.add("open");
+      editType.focus();
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+    }
+
+    function saveEdit() {
+      const key = editDate.value;
+
+      state.events[key] = {
+        type: editType.value,
+        title: editTitle.value.trim(),
+        events: editEvents.value.trim(),
+        remarks: editRemarks.value.trim(),
+        manualDay: manualDay.value
+      };
+
+      saveState();
+      closeModal();
+      render();
+      showToast("Date saved.");
+    }
+
+    function clearEdit() {
+      const key = editDate.value;
+      delete state.events[key];
+      saveState();
+      closeModal();
+      render();
+      showToast("Date cleared.");
+    }
+
+    function changeMonth(offset) {
+      const [year, month] = state.currentMonth.split("-").map(Number);
+      const date = new Date(year, month - 1 + offset, 1);
+      state.currentMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      saveState();
+      render();
+    }
+
+    function exportBackup() {
+      const data = JSON.stringify(state, null, 2);
+      const blob = new Blob([data], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+
+      a.href = url;
+      a.download = `xavier-cycle-calendar-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+
+      URL.revokeObjectURL(url);
+      showToast("Backup exported.");
+    }
+
+    function importBackup(file) {
+      const reader = new FileReader();
+
+      reader.onload = event => {
+        try {
+          const imported = JSON.parse(event.target.result);
+
+          if (!imported.startDate || !imported.currentMonth || !imported.events) {
+            throw new Error("Invalid backup file.");
+          }
+
+          state = imported;
+          saveState();
+          render();
+          showToast("Backup imported.");
+        } catch {
+          alert("Invalid JSON backup file.");
+        }
+      };
+
+      reader.readAsText(file);
+    }
+
+    function resetData() {
+      const confirmed = confirm("This will clear all saved calendar data in this browser. Continue?");
+      if (!confirmed) return;
+
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      render();
+      showToast("Calendar reset.");
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      state.startDate = startDateInput.value;
+      state.startDay = Number(startDayInput.value);
+      state.currentMonth = monthSelect.value;
+      state.weekends = weekendsInput.value;
+      state.viewMode = viewMode.value;
+      saveState();
+      render();
+      showToast("Calendar generated.");
+    });
+
+    document.getElementById("prevMonth").addEventListener("click", () => changeMonth(-1));
+    document.getElementById("nextMonth").addEventListener("click", () => changeMonth(1));
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      const today = new Date();
+      state.currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+      saveState();
+      render();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", exportBackup);
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", event => {
+      const file = event.target.files[0];
+      if (file) importBackup(file);
+      event.target.value = "";
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    document.getElementById("resetBtn").addEventListener("click", resetData);
+
+    editType.addEventListener("change", () => {
+      manualDayWrap.hidden = editType.value !== "manual";
+    });
+
+    document.getElementById("saveEdit").addEventListener("click", saveEdit);
+    document.getElementById("clearEdit").addEventListener("click", clearEdit);
+    document.getElementById("closeModal").addEventListener("click", closeModal);
+
+    modalBackdrop.addEventListener("click", event => {
+      if (event.target === modalBackdrop) closeModal();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeModal();
+    });
+
+    syncInputs();
+    render();
+  </script>
+</body>
+</html>
